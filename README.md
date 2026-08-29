@@ -72,6 +72,18 @@ keyAlias=...
 keyPassword=...
 ```
 
+## Publicando uma versão
+
+O APK anexado a uma release é sempre o que a CI compilou do fonte etiquetado. Duas formas de
+disparar:
+
+- empurrar uma tag `v*` (`git tag v1.0.2 && git push origin v1.0.2`); ou
+- rodar o workflow **Build APK** pela aba Actions marcando a opção `publish` — a tag é criada no
+  commit que aquele run compilou.
+
+O nome da tag e da release saem do `versionName` em `app/build.gradle.kts`, então é lá que a
+versão é levantada (junto do `versionCode`, que o Android exige que só cresça).
+
 ## Estrutura
 
 ```
