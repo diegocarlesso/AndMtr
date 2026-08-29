@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AndMTR</string>
+    <string name="app_name" translatable="false">AndMTR</string>
 
     <!-- The report table and buttons deliberately keep WinMTR's original English labels. -->
     <string name="msg_enter_host">Enter a host name or IP address.</string>

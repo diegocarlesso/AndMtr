@@ -3,10 +3,9 @@ name: Build APK
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -40,24 +39,33 @@ jobs:
       - name: Assemble
         run: ./gradlew assembleDebug assembleRelease
 
-      - name: Upload the APKs
+      - name: Name the APKs after the version
+        id: package
+        run: |
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "AndMTR-$version.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "AndMTR-$version-debug.apk"
+
+      - name: Upload the APKs as a build artifact
         uses: actions/upload-artifact@v4
         with:
           name: andmtr-apk
-          path: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/apk/debug/app-debug.apk
+          path: AndMTR-*.apk
           if-no-files-found: error
 
-      - name: Upload the test report when something fails
+      - name: Upload the reports when something fails
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-report
+          name: reports
           path: app/build/reports/
 
-      - name: Attach the release APK to the GitHub release
-        if: github.event_name == 'release'
+      # Pushing a v* tag is what publishes a release; the APK attached to it is the one CI built.
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release.apk
+          name: AndMTR ${{ steps.package.outputs.version }}
+          files: AndMTR-${{ steps.package.outputs.version }}.apk
+          generate_release_notes: true

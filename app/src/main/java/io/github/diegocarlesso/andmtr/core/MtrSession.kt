@@ -13,6 +13,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.Inet6Address
 import java.net.InetAddress
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 import kotlin.math.max
@@ -99,10 +100,13 @@ class MtrSession(
         ProbeSocket.open(target, fallback)?.let { probe ->
             probe.close()
             probeMode = fallback
-            startupMessage = String.format(modeFallbackTemplate, config.mode.label, fallback.label)
+            startupMessage = String.format(
+                Locale.getDefault(), modeFallbackTemplate, config.mode.label, fallback.label,
+            )
             return
         }
-        startupMessage = String.format(socketErrorTemplate, config.mode.label, errno)
+        startupMessage =
+            String.format(Locale.getDefault(), socketErrorTemplate, config.mode.label, errno)
     }
 
     suspend fun stop() {
@@ -129,7 +133,8 @@ class MtrSession(
                 publish(
                     running = true,
                     message = String.format(
-                        socketErrorTemplate, probeMode.label, ProbeSocket.lastErrno,
+                        Locale.getDefault(), socketErrorTemplate, probeMode.label,
+                        ProbeSocket.lastErrno,
                     ),
                 )
             }
@@ -182,19 +187,37 @@ class MtrSession(
         }
 
         if (outcome.answered) {
-            highestAnswered.accumulateAndGet(ttl, ::max)
+            highestAnswered.raiseTo(ttl)
         }
         if (outcome.status == NativeProbe.ST_REPLY) {
             synchronized(hop) { hop.isTarget = true }
-            val newFinal = finalHop.accumulateAndGet(ttl) { current, value ->
-                if (current == 0) value else min(current, value)
-            }
+            val newFinal = finalHop.lowerTo(ttl)
             if (newFinal == ttl) {
                 // Hops past the destination were answering only because their TTL overshot it.
                 for (index in ttl until hops.size) {
                     synchronized(hops[index]) { hops[index].reset() }
                 }
             }
+        }
+    }
+
+    /**
+     * Lock-free max/min updates. AtomicInteger.accumulateAndGet would say this in one line but
+     * only exists from API 24, and this app still runs on Android 6.
+     */
+    private fun AtomicInteger.raiseTo(value: Int) {
+        while (true) {
+            val current = get()
+            if (current >= value || compareAndSet(current, value)) return
+        }
+    }
+
+    /** Lowers towards [value], treating 0 as "not known yet". Returns the resulting value. */
+    private fun AtomicInteger.lowerTo(value: Int): Int {
+        while (true) {
+            val current = get()
+            val next = if (current == 0) value else min(current, value)
+            if (next == current || compareAndSet(current, next)) return next
         }
     }
 

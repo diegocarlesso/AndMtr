@@ -2,6 +2,7 @@ package io.github.diegocarlesso.andmtr.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /** Options and the host history, kept the way WinMTR keeps them between runs. */
 class AppSettings(context: Context) {
@@ -23,16 +24,16 @@ class AppSettings(context: Context) {
     ).sanitized()
 
     fun save(config: MtrConfig) {
-        prefs.edit()
-            .putInt(KEY_INTERVAL, config.intervalMs)
-            .putInt(KEY_SIZE, config.pingSizeBytes)
-            .putInt(KEY_MAX_HOPS, config.maxHops)
-            .putInt(KEY_TIMEOUT, config.timeoutMs)
-            .putBoolean(KEY_RESOLVE, config.resolveNames)
-            .putString(KEY_MODE, config.mode.name)
-            .putString(KEY_IP_VERSION, config.ipVersion.name)
-            .putInt(KEY_MAX_LRU, config.maxLru)
-            .apply()
+        prefs.edit {
+            putInt(KEY_INTERVAL, config.intervalMs)
+            putInt(KEY_SIZE, config.pingSizeBytes)
+            putInt(KEY_MAX_HOPS, config.maxHops)
+            putInt(KEY_TIMEOUT, config.timeoutMs)
+            putBoolean(KEY_RESOLVE, config.resolveNames)
+            putString(KEY_MODE, config.mode.name)
+            putString(KEY_IP_VERSION, config.ipVersion.name)
+            putInt(KEY_MAX_LRU, config.maxLru)
+        }
     }
 
     fun history(): List<String> = prefs.getString(KEY_HISTORY, "")
@@ -45,12 +46,12 @@ class AppSettings(context: Context) {
         if (entry.isEmpty()) return history()
         val updated = (listOf(entry) + history().filterNot { it.equals(entry, ignoreCase = true) })
             .take(limit)
-        prefs.edit().putString(KEY_HISTORY, updated.joinToString("\n")).apply()
+        prefs.edit { putString(KEY_HISTORY, updated.joinToString("\n")) }
         return updated
     }
 
     fun clearHistory() {
-        prefs.edit().remove(KEY_HISTORY).apply()
+        prefs.edit { remove(KEY_HISTORY) }
     }
 
     private companion object {
