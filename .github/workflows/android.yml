@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a GitHub release with the APK this run builds"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -61,11 +66,26 @@ jobs:
           name: reports
           path: app/build/reports/
 
-      # Pushing a v* tag is what publishes a release; the APK attached to it is the one CI built.
+      # A release comes from a v* tag, or from running this workflow with "publish" ticked.
+      # Either way the attached APK is the one this run built from the checked out source.
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.package.outputs.version }}
           name: AndMTR ${{ steps.package.outputs.version }}
           files: AndMTR-${{ steps.package.outputs.version }}.apk
           generate_release_notes: true
+          body: |
+            AndMTR ${{ steps.package.outputs.version }} - clone do WinMTR para Android.
+
+            Baixe `AndMTR-${{ steps.package.outputs.version }}.apk`, copie para o aparelho e
+            instale. O Android vai pedir permissão para instalar de fonte desconhecida, porque o
+            APK não vem da Play Store.
+
+            - Android 6.0 (API 23) ou mais novo
+            - arm64-v8a, armeabi-v7a, x86_64, x86
+            - Sem root: as sondas saem de um socket ICMP sem privilégio, com UDP como plano B
+
+            Assinado com a chave de debug do projeto. Para publicar com chave própria, veja o
+            README.
