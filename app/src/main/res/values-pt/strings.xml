@@ -5,6 +5,8 @@
     <string name="msg_no_icmp">Este aparelho não libera sockets ICMP para aplicativos sem root. O AndMTR passou a usar sondas UDP; você pode voltar para ICMP em Options.</string>
     <string name="msg_mode_fallback">Sondas %1$s não estão disponíveis aqui, então este teste está usando %2$s. Dá para trocar o tipo de sonda em Options.</string>
     <string name="msg_socket_failed">Não foi possível abrir um socket %1$s (errno %2$d). Tente o outro tipo de sonda em Options.</string>
+    <string name="msg_details_failed">Não foi possível consultar os serviços. Confira a conexão ou use os links abaixo.</string>
+    <string name="msg_no_browser">Nenhum aplicativo deste aparelho consegue abrir links.</string>
     <string name="msg_copied_prefix">Copiado</string>
     <string name="msg_copied_text">Copiado: relatório em texto</string>
     <string name="msg_copied_html">Copiado: relatório em HTML</string>

@@ -51,6 +51,7 @@ data class MtrActions(
     val onExportText: () -> Unit,
     val onExportHtml: () -> Unit,
     val onCopyValue: (label: String, value: String) -> Unit,
+    val onOpenUrl: (String) -> Unit,
     val onExit: () -> Unit,
 )
 
@@ -201,10 +202,25 @@ fun MtrScreen(viewModel: MtrViewModel, actions: MtrActions) {
             hop = hop,
             onDismiss = { contextHop = null },
             onCopy = actions.onCopyValue,
+            onDetails = {
+                contextHop = null
+                viewModel.openDetails(hop)
+            },
             onTrace = { address ->
                 viewModel.host = address
                 contextHop = null
             },
+        )
+    }
+
+    if (viewModel.detailsState != DetailsState.Idle) {
+        DetailsDialog(
+            hop = viewModel.detailsHop,
+            state = viewModel.detailsState,
+            lookupsEnabled = viewModel.config.onlineLookups,
+            onDismiss = viewModel::closeDetails,
+            onCopy = { text -> actions.onCopyValue("AndMTR", text) },
+            onOpenUrl = actions.onOpenUrl,
         )
     }
 
@@ -355,6 +371,7 @@ private fun HopMenu(
     hop: HopStat,
     onDismiss: () -> Unit,
     onCopy: (String, String) -> Unit,
+    onDetails: () -> Unit,
     onTrace: (String) -> Unit,
 ) {
     val address = hop.address
@@ -368,6 +385,9 @@ private fun HopMenu(
             )
         }
         Spacer(Modifier.height(12.dp))
+        if (address != null) {
+            MenuItem("Details...", onDetails)
+        }
         MenuItem("Copy host name") {
             onCopy("host", hop.displayName())
             onDismiss()

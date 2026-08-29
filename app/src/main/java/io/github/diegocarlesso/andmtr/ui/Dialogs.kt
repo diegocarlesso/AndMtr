@@ -92,6 +92,7 @@ fun OptionsDialog(
     var timeout by remember { mutableStateOf(seconds(config.timeoutMs)) }
     var maxLru by remember { mutableStateOf(config.maxLru.toString()) }
     var resolve by remember { mutableStateOf(config.resolveNames) }
+    var lookups by remember { mutableStateOf(config.onlineLookups) }
     var mode by remember { mutableStateOf(config.mode) }
     var ipVersion by remember { mutableStateOf(config.ipVersion) }
 
@@ -117,6 +118,18 @@ fun OptionsDialog(
                 checked = resolve,
                 onCheckedChange = { resolve = it },
                 label = "Resolve names",
+            )
+            Spacer(Modifier.height(8.dp))
+            WinCheckBox(
+                checked = lookups,
+                onCheckedChange = { lookups = it },
+                label = "Look up IP details online",
+            )
+            BasicText(
+                text = "Sends a hop address to RDAP, RIPEstat and ipwho.is, and only when you " +
+                    "open the details window.",
+                style = WinType.status,
+                modifier = Modifier.padding(start = 24.dp, top = 2.dp),
             )
             Spacer(Modifier.height(12.dp))
             WinSeparator()
@@ -160,6 +173,7 @@ fun OptionsDialog(
                         timeoutMs = millis(timeout, config.timeoutMs),
                         maxLru = intOrDefault(maxLru, config.maxLru),
                         resolveNames = resolve,
+                        onlineLookups = lookups,
                         mode = mode,
                         ipVersion = ipVersion,
                     ),

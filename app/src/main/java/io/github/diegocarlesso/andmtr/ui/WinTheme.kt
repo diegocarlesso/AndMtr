@@ -40,6 +40,7 @@ object WinColors {
     val StatusBorder = Color(0xFFD8D8D8)
 
     val Loss = Color(0xFFB00020)
+    val Link = Color(0xFF0645AD)
     val Target = Color(0xFF0B5A0B)
 }
 

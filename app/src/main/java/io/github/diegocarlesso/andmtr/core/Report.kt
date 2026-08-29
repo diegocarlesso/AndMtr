@@ -116,3 +116,80 @@ object Report {
     private fun escape(text: String): String = text
         .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }
+
+/** Plain-text rendering of the details window, for the clipboard. */
+object DetailsReport {
+
+    fun asText(details: IpDetails, hop: HopStat?): String = buildString {
+        appendLine("AndMTR - IP details")
+        appendLine()
+        appendLine("Address:      ${details.ip}")
+        details.reverseName?.let { appendLine("Reverse DNS:  $it") }
+        hop?.let {
+            appendLine(
+                "Hop:          ${it.index}  loss ${it.lossPercent}%  " +
+                    "best ${it.best} ms  avg ${it.average} ms  worst ${it.worst} ms",
+            )
+        }
+        details.special?.let { appendLine("Range:        ${it.label} (${it.reference})") }
+
+        details.network?.let { network ->
+            appendLine()
+            appendLine("Network" + (network.registry?.let { " ($it)" } ?: ""))
+            line("Holder", network.holder)
+            line("Name", network.name)
+            line("Range", network.range)
+            line("CIDR", network.cidr)
+            line("Type", network.type)
+            line("Country", network.country)
+            line("Abuse", network.abuseContact)
+            line("Registered", network.registered)
+            line("Last change", network.lastChanged)
+        }
+
+        details.asn?.let { asn ->
+            appendLine()
+            appendLine("Autonomous system")
+            line("ASN", "AS${asn.number}")
+            line("Holder", asn.holder)
+            line("Prefix", asn.prefix)
+            if (!asn.announced) line("Announced", "no")
+        }
+
+        if (details.routes.isNotEmpty()) {
+            appendLine()
+            appendLine("Routing registry")
+            details.routes.forEach { route ->
+                appendLine(
+                    "  " + listOfNotNull(
+                        route.prefix,
+                        route.origin,
+                        route.source,
+                        route.description,
+                    ).joinToString("  "),
+                )
+            }
+        }
+
+        details.geo?.let { geo ->
+            appendLine()
+            appendLine("Location")
+            line("Place", geo.place)
+            if (geo.latitude != null && geo.longitude != null) {
+                line("Coordinates", "${geo.latitude}, ${geo.longitude}")
+            }
+            line("ISP", geo.isp)
+            line("Organisation", geo.organisation)
+        }
+
+        if (details.failures.isNotEmpty()) {
+            appendLine()
+            appendLine("Unavailable: " + details.failures.joinToString(", "))
+        }
+    }
+
+    private fun StringBuilder.line(label: String, value: String?) {
+        if (value.isNullOrBlank()) return
+        appendLine(label.padEnd(13) + " " + value)
+    }
+}

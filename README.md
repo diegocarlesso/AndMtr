@@ -22,7 +22,29 @@ Extras que o WinMTR não tem, por conta das restrições do Android:
 - **Tipo de sonda ICMP ou UDP.** ICMP echo é o que o WinMTR usa. UDP é o traceroute clássico e
   serve de plano B em aparelho/rede que bloqueia ICMP.
 - **IPv4 / IPv6 / Auto.**
-- Toque longo numa linha abre um menu com copiar host, copiar IP, copiar linha e traçar aquele salto.
+- Toque longo numa linha abre um menu com **Details…**, copiar host, copiar IP, copiar linha e
+  traçar aquele salto.
+
+## Detalhes de um salto
+
+`Details…` abre uma janela com o que as bases públicas dizem sobre aquele endereço:
+
+| Bloco | Fonte | O que traz |
+| --- | --- | --- |
+| Network | RDAP (`rdap.org` → RIR responsável) | detentor, faixa, CIDR, país, contato de abuse, datas |
+| Autonomous system | RIPEstat | ASN de origem, nome do AS, prefixo anunciado |
+| Routing registry | RIPEstat (IRR) | objetos `route` do **RADB** e dos registros dos RIRs |
+| Location | ipwho.is | país, região, cidade, coordenadas, ISP |
+
+RDAP é o que faz o caso brasileiro funcionar: a LACNIC não é coberta pelos espelhos de whois, mas
+o `rdap.org` encaminha até o `rdap.registro.br` e traz o detentor certo. No rodapé há links para
+**bgp.he.net, RADB, RIPEstat, RDAP e ipinfo**, para quando as respostas embutidas não bastarem.
+
+Endereços privados (RFC 1918), CGNAT, loopback e afins não são consultados — a janela apenas nomeia
+a faixa, porque registro nenhum sabe algo sobre elas.
+
+Nada sai do aparelho até você abrir essa janela, e nada sai se você desmarcar **Look up IP details
+online** em `Options`.
 
 ## Como funciona sem root
 
