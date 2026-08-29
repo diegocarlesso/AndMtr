@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AndMTR</string>
+
+    <!-- The report table and buttons deliberately keep WinMTR's original English labels. -->
+    <string name="msg_enter_host">Enter a host name or IP address.</string>
+    <string name="msg_native_missing">The native probe engine failed to load on this device.</string>
+    <string name="msg_no_icmp">This device does not allow ICMP sockets to unprivileged apps. AndMTR switched to UDP probes; you can switch back in Options.</string>
+    <string name="msg_socket_failed">Could not open a %1$s socket (errno %2$d). Try the other probe type in Options.</string>
+    <string name="msg_copied_prefix">Copied</string>
+    <string name="msg_copied_text">Copied text report to clipboard</string>
+    <string name="msg_copied_html">Copied HTML report to clipboard</string>
+    <string name="msg_copied_generic">Copied to clipboard</string>
+    <string name="msg_export_ok">Report saved</string>
+    <string name="msg_export_failed">Could not save the report</string>
+</resources>

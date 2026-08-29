@@ -1,0 +1,105 @@
+# AndMTR
+
+Um clone do **WinMTR** para Android: mesmo fluxo de trabalho, mesmas colunas, mesmo relatório —
+`ping` + `traceroute` combinados numa tabela que se atualiza continuamente, **sem root**.
+
+<img src="docs/icon-512.png" width="96" alt="AndMTR">
+
+## O que ele faz
+
+| WinMTR (Windows) | AndMTR (Android) |
+| --- | --- |
+| Campo `Host:` com histórico e botão `Start`/`Stop` | idem |
+| Tabela `Hostname / Nr / Loss % / Sent / Recv / Best / Avrg / Worst / Last` | idem (rola na horizontal) |
+| Uma thread de ping por salto (TTL), atualizando em tempo real | idem, uma corrotina + um socket por salto |
+| `Copy Text to clipboard` / `Copy HTML to clipboard` | `Copy Text` / `Copy HTML` |
+| `Export TEXT` / `Export HTML` (gravam arquivo) | idem, via seletor de arquivos do Android (SAF) |
+| `Options`: intervalo, tamanho do ping, resolver nomes | idem + timeout, máx. de saltos, tipo de sonda, versão de IP |
+| Relatório em caixa ASCII | **byte a byte no mesmo formato**, pronto pra colar em chamado |
+
+Extras que o WinMTR não tem, por conta das restrições do Android:
+
+- **Tipo de sonda ICMP ou UDP.** ICMP echo é o que o WinMTR usa. UDP é o traceroute clássico e
+  serve de plano B em aparelho/rede que bloqueia ICMP.
+- **IPv4 / IPv6 / Auto.**
+- Toque longo numa linha abre um menu com copiar host, copiar IP, copiar linha e traçar aquele salto.
+
+## Como funciona sem root
+
+Um traceroute precisa ler os erros ICMP (`time exceeded`) que os roteadores devolvem, e um app
+Android comum não pode abrir socket raw. A saída é a *error queue* do Linux:
+
+1. O socket ICMP sem privilégio (`SOCK_DGRAM`/`IPPROTO_ICMP`, liberado pelo
+   `net.ipv4.ping_group_range` que o Android deixa aberto) envia o echo com `IP_TTL` fixo.
+2. Com `IP_RECVERR` ligado, o erro ICMP do roteador chega por `recvmsg(MSG_ERRQUEUE)`.
+3. O endereço do roteador vem na mensagem de controle `SO_EE_OFFENDER`.
+
+É exatamente o mecanismo do `traceroute` sem privilégio no Linux. O mesmo caminho existe no modo
+UDP (aí o salto final se identifica pelo `port unreachable`). Tudo isso mora em
+[`app/src/main/cpp/andmtr_core.c`](app/src/main/cpp/andmtr_core.c) — sem JNI, então dá pra compilar
+e rodar o motor num Linux comum:
+
+```bash
+cc -O2 -o trace_cli tools/trace_cli.c app/src/main/cpp/andmtr_core.c -Iapp/src/main/cpp
+sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"   # só no PC; o Android já vem assim
+./trace_cli 1.1.1.1 icmp 30
+```
+
+Se o aparelho recusar o socket ICMP, o app avisa e troca sozinho para UDP.
+
+## Instalando o APK
+
+Baixe o APK em **Releases** (ou pelos artefatos do GitHub Actions), copie para o aparelho e abra.
+O Android vai pedir permissão para instalar de fonte desconhecida — é o normal para apps fora da
+Play Store. Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86 e x86_64.
+
+## Compilando
+
+```bash
+./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug
+./gradlew test                # testes de unidade + de tela (Robolectric)
+```
+
+Precisa apenas de JDK 17+ e do Android SDK (plataforma 36, NDK r27, CMake 3.22) — o Gradle baixa o
+resto. Sem `keystore.properties`, o build de release é assinado com a chave de debug local, então
+qualquer clone gera um APK instalável. Para assinar de verdade, crie na raiz:
+
+```properties
+storeFile=/caminho/para/minha.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+## Estrutura
+
+```
+app/src/main/cpp/          motor de sondagem em C (andmtr_core.c) + ponte JNI
+app/src/main/java/.../core motor MTR, estatísticas por salto, DNS reverso, relatórios
+app/src/main/java/.../ui   tela e widgets no estilo Win32 (Compose, sem Material)
+tools/trace_cli.c          harness de linha de comando do motor, para rodar no PC
+```
+
+## Licença
+
+GPL-2.0-or-later, como o WinMTR e o mtr originais. O código aqui é original — o que se preservou
+foi o comportamento e o layout. Veja [LICENSE](LICENSE).
+
+WinMTR é de Appnor MSP; mtr é de Matt Kimball e Roger Wolff. Este projeto não é afiliado a nenhum
+dos dois.
+
+---
+
+<details>
+<summary>English</summary>
+
+AndMTR is a WinMTR clone for Android: same workflow, same nine columns, same box-drawn report,
+no root required. Probes are sent from an unprivileged ICMP socket (or UDP as a fallback) with a
+fixed TTL, and router replies are read back from the Linux error queue via `IP_RECVERR` /
+`SO_EE_OFFENDER` — the same trick unprivileged `traceroute` uses. Options cover interval, ping
+size, max hops, timeout, name resolution, probe type and IP version. Reports copy to the clipboard
+or export to a file through the storage picker. Build with `./gradlew assembleRelease`; run the
+tests with `./gradlew test`.
+
+</details>
