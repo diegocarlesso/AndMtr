@@ -7,16 +7,34 @@ plugins {
 }
 
 /**
- * Release signing is optional: drop a `keystore.properties` next to this file (or at the repo
- * root) with storeFile/storePassword/keyAlias/keyPassword to produce a properly signed release.
- * Without it `assembleRelease` still works and falls back to the local debug key, so anybody can
- * build an installable APK straight from a fresh clone.
+ * Release signing.
+ *
+ * A `keystore.properties` (gitignored) with storeFile/storePassword/keyAlias/keyPassword wins
+ * when present - that is where a private key belongs.
+ *
+ * Otherwise the project key in `keystore/andmtr.jks` is used. That key is committed deliberately
+ * and its password is public: it exists so that every build of the app - CI, a fresh clone, a
+ * laptop - carries the same signature and releases install over each other instead of forcing an
+ * uninstall. It proves nothing about who produced an APK, so anything published to Play Store
+ * needs a private key through keystore.properties.
  */
+val projectKeystore = rootProject.file("keystore/andmtr.jks")
+
 val keystoreProps = Properties().apply {
-    listOf(
+    val external = listOf(
         rootProject.file("keystore.properties"),
         project.file("keystore.properties"),
-    ).firstOrNull { it.exists() }?.let { file -> file.inputStream().use { load(it) } }
+    ).firstOrNull { it.exists() }
+
+    when {
+        external != null -> external.inputStream().use { load(it) }
+        projectKeystore.exists() -> {
+            setProperty("storeFile", projectKeystore.absolutePath)
+            setProperty("storePassword", "andmtr-public")
+            setProperty("keyAlias", "andmtr")
+            setProperty("keyPassword", "andmtr-public")
+        }
+    }
 }
 
 android {
@@ -28,8 +46,8 @@ android {
         applicationId = "io.github.diegocarlesso.andmtr"
         minSdk = 23
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
 
         externalNativeBuild {
             cmake {

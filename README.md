@@ -61,9 +61,19 @@ Play Store. Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86
 ./gradlew test                # testes de unidade + de tela (Robolectric)
 ```
 
-Precisa apenas de JDK 17+ e do Android SDK (plataforma 36, NDK r27, CMake 3.22) — o Gradle baixa o
-resto. Sem `keystore.properties`, o build de release é assinado com a chave de debug local, então
-qualquer clone gera um APK instalável. Para assinar de verdade, crie na raiz:
+Precisa apenas de JDK 17+ e do Android SDK (plataforma 36, NDK r27, CMake 3.22) — o Gradle baixa
+o resto.
+
+### Assinatura
+
+O release é assinado com `keystore/andmtr.jks`, uma chave versionada de propósito, com senha
+pública (`andmtr-public`, alias `andmtr`). Ela existe para que todo build do app — CI, clone
+novo, sua máquina — saia com **a mesma assinatura**, de modo que uma release instala por cima da
+anterior em vez de exigir desinstalar e perder as preferências.
+
+Sendo pública, essa chave não prova quem gerou o APK. Qualquer publicação séria (Play Store,
+distribuição para terceiros) precisa de chave privada: crie um `keystore.properties` na raiz — ele
+é ignorado pelo git e tem precedência sobre a chave do projeto.
 
 ```properties
 storeFile=/caminho/para/minha.jks
@@ -71,6 +81,9 @@ storePassword=...
 keyAlias=...
 keyPassword=...
 ```
+
+Trocar de chave muda a assinatura, então quem já tem o app instalado vai precisar desinstalar
+antes de atualizar.
 
 ## Publicando uma versão
 
