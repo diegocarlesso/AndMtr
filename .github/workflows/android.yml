@@ -87,5 +87,6 @@ jobs:
             - arm64-v8a, armeabi-v7a, x86_64, x86
             - Sem root: as sondas saem de um socket ICMP sem privilégio, com UDP como plano B
 
-            Assinado com a chave de debug do projeto. Para publicar com chave própria, veja o
-            README.
+            Assinado com a chave do projeto (`keystore/andmtr.jks`), a mesma em toda release, de
+            modo que uma instala por cima da outra. Ela é pública e não prova autoria; para
+            assinar com chave própria, veja o README.
