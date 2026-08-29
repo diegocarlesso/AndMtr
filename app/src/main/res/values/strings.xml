@@ -6,6 +6,7 @@
     <string name="msg_enter_host">Enter a host name or IP address.</string>
     <string name="msg_native_missing">The native probe engine failed to load on this device.</string>
     <string name="msg_no_icmp">This device does not allow ICMP sockets to unprivileged apps. AndMTR switched to UDP probes; you can switch back in Options.</string>
+    <string name="msg_mode_fallback">%1$s probes are unavailable here, so this trace is using %2$s. You can change the probe type in Options.</string>
     <string name="msg_socket_failed">Could not open a %1$s socket (errno %2$d). Try the other probe type in Options.</string>
     <string name="msg_copied_prefix">Copied</string>
     <string name="msg_copied_text">Copied text report to clipboard</string>

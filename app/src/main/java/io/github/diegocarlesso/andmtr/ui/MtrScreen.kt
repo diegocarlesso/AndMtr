@@ -267,7 +267,7 @@ private fun StatusBar(viewModel: MtrViewModel) {
         else -> "Ready"
     }
     val right = buildString {
-        append(config.mode.label)
+        append(snapshot.probeMode.ifBlank { config.mode.label })
         append("  ")
         append(config.intervalMs / 1000.0)
         append("s  ")

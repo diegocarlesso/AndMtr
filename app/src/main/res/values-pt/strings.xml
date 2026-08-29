@@ -3,6 +3,7 @@
     <string name="msg_enter_host">Informe um nome de host ou endereço IP.</string>
     <string name="msg_native_missing">O motor nativo de sondagem não pôde ser carregado neste aparelho.</string>
     <string name="msg_no_icmp">Este aparelho não libera sockets ICMP para aplicativos sem root. O AndMTR passou a usar sondas UDP; você pode voltar para ICMP em Options.</string>
+    <string name="msg_mode_fallback">Sondas %1$s não estão disponíveis aqui, então este teste está usando %2$s. Dá para trocar o tipo de sonda em Options.</string>
     <string name="msg_socket_failed">Não foi possível abrir um socket %1$s (errno %2$d). Tente o outro tipo de sonda em Options.</string>
     <string name="msg_copied_prefix">Copiado</string>
     <string name="msg_copied_text">Copiado: relatório em texto</string>

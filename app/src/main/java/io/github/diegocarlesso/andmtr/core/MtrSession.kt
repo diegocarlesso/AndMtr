@@ -28,6 +28,7 @@ class MtrSession(
     val targetLabel: String,
     val config: MtrConfig,
     private val socketErrorTemplate: String = DEFAULT_SOCKET_ERROR,
+    private val modeFallbackTemplate: String = DEFAULT_MODE_FALLBACK,
 ) {
 
     private class Accumulator(val index: Int) {
@@ -62,9 +63,15 @@ class MtrSession(
     private var job: Job? = null
     private var startedAt = 0L
 
+    /** The mode actually in use: [chooseMode] may fall back when the configured one is blocked. */
+    @Volatile
+    private var probeMode = config.mode
+    private var startupMessage: String? = null
+
     fun start(parent: CoroutineScope) {
         if (job != null) return
         startedAt = System.currentTimeMillis()
+        chooseMode()
         val sessionJob = SupervisorJob(parent.coroutineContext[Job])
         val scope = CoroutineScope(parent.coroutineContext + sessionJob + Dispatchers.IO)
         job = sessionJob
@@ -73,6 +80,29 @@ class MtrSession(
             scope.launch { runHop(ttl) }
         }
         scope.launch { publishLoop() }
+    }
+
+    /**
+     * Opens one throwaway socket up front. A device or network that refuses ICMP should still
+     * produce a trace, so the other probe type is tried before giving up on the run.
+     */
+    private fun chooseMode() {
+        probeMode = config.mode
+        startupMessage = null
+
+        ProbeSocket.open(target, config.mode)?.let { probe ->
+            probe.close()
+            return
+        }
+        val errno = ProbeSocket.lastErrno
+        val fallback = if (config.mode == ProbeMode.ICMP) ProbeMode.UDP else ProbeMode.ICMP
+        ProbeSocket.open(target, fallback)?.let { probe ->
+            probe.close()
+            probeMode = fallback
+            startupMessage = String.format(modeFallbackTemplate, config.mode.label, fallback.label)
+            return
+        }
+        startupMessage = String.format(socketErrorTemplate, config.mode.label, errno)
     }
 
     suspend fun stop() {
@@ -93,13 +123,13 @@ class MtrSession(
     // -------------------------------------------------------------------- probing
 
     private suspend fun runHop(ttl: Int) {
-        val socket = ProbeSocket.open(target, config.mode)
+        val socket = ProbeSocket.open(target, probeMode)
         if (socket == null) {
             if (ttl == 1) {
                 publish(
                     running = true,
                     message = String.format(
-                        socketErrorTemplate, config.mode.label, ProbeSocket.lastErrno,
+                        socketErrorTemplate, probeMode.label, ProbeSocket.lastErrno,
                     ),
                 )
             }
@@ -189,7 +219,7 @@ class MtrSession(
         }
     }
 
-    private fun publish(running: Boolean, message: String? = _snapshot.value.message) {
+    private fun publish(running: Boolean, message: String? = startupMessage) {
         val end = finalHop.get().takeIf { it > 0 }
             ?: min(config.maxHops, highestAnswered.get() + LOOKAHEAD).coerceAtLeast(1)
 
@@ -225,6 +255,7 @@ class MtrSession(
             startedAtMillis = startedAt,
             elapsedMillis = if (startedAt == 0L) 0L else System.currentTimeMillis() - startedAt,
             finalHop = finalHop.get(),
+            probeMode = probeMode.label,
             message = message,
         )
     }
@@ -232,6 +263,8 @@ class MtrSession(
     private companion object {
         const val DEFAULT_SOCKET_ERROR =
             "Could not open a %1${'$'}s socket (errno %2${'$'}d). Try the other probe type in Options."
+        const val DEFAULT_MODE_FALLBACK =
+            "%1${'$'}s probes are unavailable here, so this trace is using %2${'$'}s."
         const val REFRESH_MS = 250L
 
         /** How many silent hops past the last responder stay visible while the path is unknown. */

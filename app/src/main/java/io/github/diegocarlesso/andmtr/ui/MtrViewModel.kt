@@ -105,6 +105,7 @@ class MtrViewModel(application: Application) : AndroidViewModel(application) {
                     targetLabel = result.label,
                     config = config,
                     socketErrorTemplate = string(R.string.msg_socket_failed),
+                    modeFallbackTemplate = string(R.string.msg_mode_fallback),
                 )
                 session = started
                 isRunning = true

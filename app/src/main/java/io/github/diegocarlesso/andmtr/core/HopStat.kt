@@ -46,5 +46,6 @@ data class MtrSnapshot(
     val startedAtMillis: Long = 0L,
     val elapsedMillis: Long = 0L,
     val finalHop: Int = 0,
+    val probeMode: String = "",
     val message: String? = null,
 )
