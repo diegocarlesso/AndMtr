@@ -83,6 +83,9 @@ jobs:
             instale. O Android vai pedir permissão para instalar de fonte desconhecida, porque o
             APK não vem da Play Store.
 
+            Para receber as próximas versões automaticamente, adicione o repositório ao
+            [Obtainium](https://github.com/ImranR98/Obtainium) — o botão está no README.
+
             - Android 6.0 (API 23) ou mais novo
             - arm64-v8a, armeabi-v7a, x86_64, x86
             - Sem root: as sondas saem de um socket ICMP sem privilégio, com UDP como plano B

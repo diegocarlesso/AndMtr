@@ -69,11 +69,29 @@ sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"   # só no PC; o Android
 
 Se o aparelho recusar o socket ICMP, o app avisa e troca sozinho para UDP.
 
-## Instalando o APK
+## Instalando
 
-Baixe o APK em **Releases** (ou pelos artefatos do GitHub Actions), copie para o aparelho e abra.
-O Android vai pedir permissão para instalar de fonte desconhecida — é o normal para apps fora da
-Play Store. Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86 e x86_64.
+Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86 e x86_64.
+
+### Com atualização automática (recomendado)
+
+O [Obtainium](https://github.com/ImranR98/Obtainium) acompanha as releases deste repositório e
+avisa/instala cada versão nova, sem loja e sem conta. Instale o Obtainium e toque no botão abaixo
+já com o aparelho:
+
+[![Adicionar ao Obtainium](https://img.shields.io/badge/Obtainium-adicionar%20AndMTR-1877F2?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.diegocarlesso.andmtr%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fdiegocarlesso%2FAndMtr%22%2C%22author%22%3A%22diegocarlesso%22%2C%22name%22%3A%22AndMTR%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22AndMTR-%5B0-9.%5D%2B%5C%5C%5C%5C.apk%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
+
+Ou, no Obtainium: **Add App** → cole `https://github.com/diegocarlesso/AndMtr` → **Add**.
+
+Todas as releases são assinadas com a mesma chave, então cada atualização instala por cima da
+anterior, preservando suas preferências.
+
+### Manual
+
+Baixe o `AndMTR-<versão>.apk` em [Releases](https://github.com/diegocarlesso/AndMtr/releases),
+copie para o aparelho e abra. O Android vai pedir permissão para instalar de fonte desconhecida —
+é o normal para apps fora da Play Store. Os artefatos de cada build do GitHub Actions também
+servem, se quiser uma versão ainda não publicada.
 
 ## Compilando
 
