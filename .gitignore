@@ -12,3 +12,5 @@
 keystore.properties
 *.jks
 *.keystore
+# ...except the project key, which is committed on purpose (see app/build.gradle.kts).
+!keystore/andmtr.jks

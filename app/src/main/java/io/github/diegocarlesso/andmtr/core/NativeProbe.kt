@@ -18,7 +18,8 @@ object NativeProbe {
     /** True when the native library loaded; false leaves the app usable but unable to probe. */
     val isAvailable: Boolean = runCatching { System.loadLibrary("andmtr") }.isSuccess
 
-    @JvmStatic external fun nativeOpen(ipv6: Int, mode: Int): Long
+    /** Returns the native handle, or 0 on failure with the errno written to [outErr]. */
+    @JvmStatic external fun nativeOpen(ipv6: Int, mode: Int, outErr: IntArray): Long
     @JvmStatic external fun nativeClose(handle: Long)
     @JvmStatic external fun nativeProbe(
         handle: Long,
@@ -104,9 +105,12 @@ class ProbeSocket private constructor(
         fun open(target: InetAddress, mode: ProbeMode): ProbeSocket? {
             if (!NativeProbe.isAvailable) return null
             val ipv6 = target is Inet6Address
-            val handle = NativeProbe.nativeOpen(if (ipv6) 1 else 0, mode.nativeValue)
-            if (handle <= 0L) {
-                lastErrno = (-handle).toInt()
+            val error = IntArray(1)
+            // Never test the handle's sign: it is a pointer, and Android heap addresses
+            // (0xb400007...) come back through Long with the top bit set.
+            val handle = NativeProbe.nativeOpen(if (ipv6) 1 else 0, mode.nativeValue, error)
+            if (handle == 0L) {
+                lastErrno = error[0]
                 return null
             }
             return ProbeSocket(handle, ipv6)

@@ -1,6 +1,7 @@
 package io.github.diegocarlesso.andmtr.core
 
 import java.net.InetAddress
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
@@ -12,7 +13,9 @@ import java.util.concurrent.ThreadPoolExecutor
 class NameResolver(private val enabled: Boolean) {
 
     private val names = ConcurrentHashMap<String, String>()
-    private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    // Not ConcurrentHashMap.newKeySet(): that one only exists from API 24.
+    private val inFlight: MutableSet<String> =
+        Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val executor: ThreadPoolExecutor = Executors.newFixedThreadPool(4) { runnable ->
         Thread(runnable, "andmtr-dns").apply { isDaemon = true }
     } as ThreadPoolExecutor

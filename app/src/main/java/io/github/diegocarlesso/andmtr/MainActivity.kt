@@ -3,6 +3,7 @@ package io.github.diegocarlesso.andmtr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -75,11 +76,19 @@ class MainActivity : ComponentActivity() {
                             copyPlain(label, value)
                             toast(getString(R.string.msg_copied_generic))
                         },
+                        onOpenUrl = ::openInBrowser,
                         onExit = { finish() },
                     ),
                 )
             }
         }
+    }
+
+    private fun openInBrowser(url: String) {
+        val opened = runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.isSuccess
+        if (!opened) toast(getString(R.string.msg_no_browser))
     }
 
     private fun writeReport(uri: Uri?) {

@@ -22,7 +22,29 @@ Extras que o WinMTR não tem, por conta das restrições do Android:
 - **Tipo de sonda ICMP ou UDP.** ICMP echo é o que o WinMTR usa. UDP é o traceroute clássico e
   serve de plano B em aparelho/rede que bloqueia ICMP.
 - **IPv4 / IPv6 / Auto.**
-- Toque longo numa linha abre um menu com copiar host, copiar IP, copiar linha e traçar aquele salto.
+- Toque longo numa linha abre um menu com **Details…**, copiar host, copiar IP, copiar linha e
+  traçar aquele salto.
+
+## Detalhes de um salto
+
+`Details…` abre uma janela com o que as bases públicas dizem sobre aquele endereço:
+
+| Bloco | Fonte | O que traz |
+| --- | --- | --- |
+| Network | RDAP (`rdap.org` → RIR responsável) | detentor, faixa, CIDR, país, contato de abuse, datas |
+| Autonomous system | RIPEstat | ASN de origem, nome do AS, prefixo anunciado |
+| Routing registry | RIPEstat (IRR) | objetos `route` do **RADB** e dos registros dos RIRs |
+| Location | ipwho.is | país, região, cidade, coordenadas, ISP |
+
+RDAP é o que faz o caso brasileiro funcionar: a LACNIC não é coberta pelos espelhos de whois, mas
+o `rdap.org` encaminha até o `rdap.registro.br` e traz o detentor certo. No rodapé há links para
+**bgp.he.net, RADB, RIPEstat, RDAP e ipinfo**, para quando as respostas embutidas não bastarem.
+
+Endereços privados (RFC 1918), CGNAT, loopback e afins não são consultados — a janela apenas nomeia
+a faixa, porque registro nenhum sabe algo sobre elas.
+
+Nada sai do aparelho até você abrir essa janela, e nada sai se você desmarcar **Look up IP details
+online** em `Options`.
 
 ## Como funciona sem root
 
@@ -47,11 +69,29 @@ sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"   # só no PC; o Android
 
 Se o aparelho recusar o socket ICMP, o app avisa e troca sozinho para UDP.
 
-## Instalando o APK
+## Instalando
 
-Baixe o APK em **Releases** (ou pelos artefatos do GitHub Actions), copie para o aparelho e abra.
-O Android vai pedir permissão para instalar de fonte desconhecida — é o normal para apps fora da
-Play Store. Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86 e x86_64.
+Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86 e x86_64.
+
+### Com atualização automática (recomendado)
+
+O [Obtainium](https://github.com/ImranR98/Obtainium) acompanha as releases deste repositório e
+avisa/instala cada versão nova, sem loja e sem conta. Instale o Obtainium e toque no botão abaixo
+já com o aparelho:
+
+[![Adicionar ao Obtainium](https://img.shields.io/badge/Obtainium-adicionar%20AndMTR-1877F2?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.diegocarlesso.andmtr%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fdiegocarlesso%2FAndMtr%22%2C%22author%22%3A%22diegocarlesso%22%2C%22name%22%3A%22AndMTR%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22AndMTR-%5B0-9.%5D%2B%5C%5C%5C%5C.apk%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
+
+Ou, no Obtainium: **Add App** → cole `https://github.com/diegocarlesso/AndMtr` → **Add**.
+
+Todas as releases são assinadas com a mesma chave, então cada atualização instala por cima da
+anterior, preservando suas preferências.
+
+### Manual
+
+Baixe o `AndMTR-<versão>.apk` em [Releases](https://github.com/diegocarlesso/AndMtr/releases),
+copie para o aparelho e abra. O Android vai pedir permissão para instalar de fonte desconhecida —
+é o normal para apps fora da Play Store. Os artefatos de cada build do GitHub Actions também
+servem, se quiser uma versão ainda não publicada.
 
 ## Compilando
 
@@ -61,9 +101,19 @@ Play Store. Requisitos: **Android 6.0 (API 23)** ou mais novo; arm64, arm32, x86
 ./gradlew test                # testes de unidade + de tela (Robolectric)
 ```
 
-Precisa apenas de JDK 17+ e do Android SDK (plataforma 36, NDK r27, CMake 3.22) — o Gradle baixa o
-resto. Sem `keystore.properties`, o build de release é assinado com a chave de debug local, então
-qualquer clone gera um APK instalável. Para assinar de verdade, crie na raiz:
+Precisa apenas de JDK 17+ e do Android SDK (plataforma 36, NDK r27, CMake 3.22) — o Gradle baixa
+o resto.
+
+### Assinatura
+
+O release é assinado com `keystore/andmtr.jks`, uma chave versionada de propósito, com senha
+pública (`andmtr-public`, alias `andmtr`). Ela existe para que todo build do app — CI, clone
+novo, sua máquina — saia com **a mesma assinatura**, de modo que uma release instala por cima da
+anterior em vez de exigir desinstalar e perder as preferências.
+
+Sendo pública, essa chave não prova quem gerou o APK. Qualquer publicação séria (Play Store,
+distribuição para terceiros) precisa de chave privada: crie um `keystore.properties` na raiz — ele
+é ignorado pelo git e tem precedência sobre a chave do projeto.
 
 ```properties
 storeFile=/caminho/para/minha.jks
@@ -71,6 +121,21 @@ storePassword=...
 keyAlias=...
 keyPassword=...
 ```
+
+Trocar de chave muda a assinatura, então quem já tem o app instalado vai precisar desinstalar
+antes de atualizar.
+
+## Publicando uma versão
+
+O APK anexado a uma release é sempre o que a CI compilou do fonte etiquetado. Duas formas de
+disparar:
+
+- empurrar uma tag `v*` (`git tag v1.0.2 && git push origin v1.0.2`); ou
+- rodar o workflow **Build APK** pela aba Actions marcando a opção `publish` — a tag é criada no
+  commit que aquele run compilou.
+
+O nome da tag e da release saem do `versionName` em `app/build.gradle.kts`, então é lá que a
+versão é levantada (junto do `versionCode`, que o Android exige que só cresça).
 
 ## Estrutura
 

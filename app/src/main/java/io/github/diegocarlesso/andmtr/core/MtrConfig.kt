@@ -18,6 +18,8 @@ data class MtrConfig(
     val maxHops: Int = 30,
     val timeoutMs: Int = 3000,
     val resolveNames: Boolean = true,
+    /** Whether the details window may query public registries for a hop address. */
+    val onlineLookups: Boolean = true,
     val mode: ProbeMode = ProbeMode.ICMP,
     val ipVersion: IpVersion = IpVersion.AUTO,
     val maxLru: Int = 10,

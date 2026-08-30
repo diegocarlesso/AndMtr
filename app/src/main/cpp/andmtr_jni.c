@@ -9,14 +9,25 @@
 
 #include "andmtr_core.h"
 
+/*
+ * Returns the handle, or 0 on failure with errno in out_err[0].
+ *
+ * The handle is a pointer and must never be sign-checked on the Kotlin side: Android's allocator
+ * hands out addresses such as 0xb400007..., whose top bit is set, so a perfectly good socket
+ * arrives in Kotlin as a negative Long. Zero is the only safe sentinel here.
+ */
 JNIEXPORT jlong JNICALL
 Java_io_github_diegocarlesso_andmtr_core_NativeProbe_nativeOpen(JNIEnv *env, jclass clazz,
-                                                                jint ipv6, jint mode) {
-    (void) env;
+                                                                jint ipv6, jint mode,
+                                                                jintArray out_err) {
     (void) clazz;
     int err = 0;
     andmtr_sock *sock = andmtr_open(ipv6, mode, &err);
-    if (sock == NULL) return -(jlong) (err != 0 ? err : EPERM);
+    if (sock == NULL) {
+        jint reported = err != 0 ? err : EPERM;
+        (*env)->SetIntArrayRegion(env, out_err, 0, 1, &reported);
+        return 0;
+    }
     return (jlong) (intptr_t) sock;
 }
 

@@ -30,7 +30,7 @@ class MtrScreenTest {
         compose.setContent {
             MtrScreen(
                 viewModel = viewModel,
-                actions = MtrActions({}, {}, {}, {}, { _, _ -> }, {}),
+                actions = MtrActions({}, {}, {}, {}, { _, _ -> }, {}, {}),
             )
         }
         return viewModel

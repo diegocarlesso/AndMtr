@@ -9,6 +9,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.diegocarlesso.andmtr.BuildConfig
 import io.github.diegocarlesso.andmtr.R
 import io.github.diegocarlesso.andmtr.core.AppSettings
+import io.github.diegocarlesso.andmtr.core.HopStat
+import io.github.diegocarlesso.andmtr.core.IpDetails
+import io.github.diegocarlesso.andmtr.core.IpLookup
+import io.github.diegocarlesso.andmtr.core.IpScope
 import io.github.diegocarlesso.andmtr.core.MtrConfig
 import io.github.diegocarlesso.andmtr.core.MtrSession
 import io.github.diegocarlesso.andmtr.core.MtrSnapshot
@@ -22,6 +26,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.net.InetAddress
+
+/** What the details window is showing right now. */
+sealed interface DetailsState {
+    data object Idle : DetailsState
+    data object Loading : DetailsState
+    data class Ready(val details: IpDetails) : DetailsState
+    data class Failed(val reason: String) : DetailsState
+}
 
 class MtrViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -38,6 +51,14 @@ class MtrViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var dialogMessage by mutableStateOf<String?>(null)
 
+    /** The hop whose details window is open, and what the lookup has produced so far. */
+    var detailsHop by mutableStateOf<HopStat?>(null)
+        private set
+    var detailsState by mutableStateOf<DetailsState>(DetailsState.Idle)
+        private set
+
+    private val lookup = IpLookup()
+    private var detailsJob: Job? = null
     private val lifecycle = Mutex()
     private var session: MtrSession? = null
     private var collector: Job? = null
@@ -105,6 +126,7 @@ class MtrViewModel(application: Application) : AndroidViewModel(application) {
                     targetLabel = result.label,
                     config = config,
                     socketErrorTemplate = string(R.string.msg_socket_failed),
+                    modeFallbackTemplate = string(R.string.msg_mode_fallback),
                 )
                 session = started
                 isRunning = true
@@ -138,6 +160,45 @@ class MtrViewModel(application: Application) : AndroidViewModel(application) {
     fun reportFileName(extension: String): String = Report.fileName(snapshot, extension)
 
     val hasReport: Boolean get() = snapshot.hops.isNotEmpty()
+
+    /**
+     * Opens the details window for a hop. Nothing leaves the device until this is called, and
+     * nothing at all leaves it when online lookups are switched off in Options.
+     */
+    fun openDetails(hop: HopStat) {
+        val address = hop.address ?: return
+        detailsJob?.cancel()
+        detailsHop = hop
+        val parsed = runCatching { InetAddress.getByName(address) }.getOrNull()
+        if (parsed == null) {
+            detailsState = DetailsState.Ready(IpDetails(ip = address))
+            return
+        }
+        if (!config.onlineLookups) {
+            detailsState = DetailsState.Ready(
+                IpDetails(
+                    ip = address,
+                    special = IpScope.specialRange(parsed),
+                ),
+            )
+            return
+        }
+        detailsState = DetailsState.Loading
+        detailsJob = viewModelScope.launch {
+            val result = runCatching { lookup.lookup(parsed, config.resolveNames) }
+            detailsState = result.fold(
+                onSuccess = { DetailsState.Ready(it) },
+                onFailure = { DetailsState.Failed(string(R.string.msg_details_failed)) },
+            )
+        }
+    }
+
+    fun closeDetails() {
+        detailsJob?.cancel()
+        detailsJob = null
+        detailsHop = null
+        detailsState = DetailsState.Idle
+    }
 
     private fun string(id: Int): String = getApplication<Application>().getString(id)
 
